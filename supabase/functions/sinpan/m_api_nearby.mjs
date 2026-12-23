@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
   const candidates = [], rejected = [];
   inRange.forEach(p => { const s = L.C.screen(p, L.cfg); if (s.excluded) { p.analysis = { screen: s, gluten: null, kosher: null }; rejected.push(p); } else candidates.push(p); });
   candidates.sort((a, b) => L.C.haversineKm(center, a) - L.C.haversineKm(center, b));
-  await L.pool(candidates, 6, async p => { await L.classify(p, candidates.indexOf(p) < L.cfg.maxSiteLookups); });
+  await L.pool(candidates, 8, async p => { await L.classify(p, candidates.indexOf(p) < L.cfg.maxSiteLookups); });
 
   const slim = p => ({ id: p.id, name: p.name, kind: p.kind, lat: p.lat, lng: p.lng, rating: p.rating, reviewCount: p.reviewCount, types: p.types, analysis: p.analysis });
   const payload = { places: candidates.concat(rejected.map(slim)), fetchedAt: new Date().toISOString() };

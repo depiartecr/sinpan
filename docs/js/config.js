@@ -35,17 +35,25 @@
     ],
 
     // Búsquedas que el servidor le hace a Google Places (una llamada facturada por cada una)
-    // Cada búsqueda de esta lista es una solicitud a Google por consulta. Con cuatro, la cuota gratis mensual
-    // (1.000 solicitudes de este tipo) alcanza para unas 250 consultas. Puede agregar 'kosher restaurant'.
+    // Cada búsqueda de esta lista es una solicitud a Google por consulta. Con cinco, la cuota gratis mensual
+    // (1.000 solicitudes de este tipo) alcanza para unas 200 consultas. Puede agregar 'kosher restaurant'.
+    // La última trae los restaurantes mejor valorados de la zona aunque Google no los asocie con "sin gluten":
+    // a esos se les lee el sitio web y el menú para ver si ofrecen opciones.
     searchQueries: [
       'restaurante sin gluten',
       'gluten free restaurant',
       'cafetería sin gluten gluten free cafe',
-      'gluten friendly'
+      'gluten friendly',
+      'mejores restaurantes'
     ],
+
+    // Lugares que usted sabe que tienen opciones sin gluten aunque ni las reseñas ni su sitio lo digan.
+    // Se comparan con el nombre del lugar (sin tildes ni mayúsculas). Aparecen como "Opciones sin gluten"
+    // con la fuente "agregado a mano".
+    manualGlutenOptions: ['Furca', 'Filippo'],
     // Fotos en la lista: cada foto es una solicitud facturada a Google. En false, las fotos se ven solo en la ficha.
     listPhotos: false,
-    maxSiteLookups: 24, // a cuántos lugares se les lee el sitio web por búsqueda
+    maxSiteLookups: 40, // a cuántos lugares se les lee el sitio web por búsqueda
 
     // COMIDA CHATARRA: tipos de Google que se excluyen
     junkTypes: ['fast_food_restaurant', 'donut_shop', 'ice_cream_shop', 'candy_store', 'convenience_store', 'gas_station'],

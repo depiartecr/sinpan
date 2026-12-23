@@ -32,6 +32,8 @@ assert.strictEqual(g('Tienen menú para celíacos.'), 'menu');
 assert.strictEqual(g('Cute cafe, very gluten friendly staff.'), 'options');
 assert.strictEqual(g('Not gluten friendly at all, they have nothing.'), 'none');
 assert.strictEqual(C.screen({ name: 'Cafetería La Mancha', types: ['cafe', 'coffee_shop'], rating: 4.7, reviewCount: 300 }, cfg).excluded, false, 'las cafeterías no se excluyen');
+const man = C.analyze({ name: 'Furca Restaurante', types: ['restaurant'], rating: 4.6, reviewCount: 800, reviews: [{ text: 'Muy buena carne.' }] }, cfg);
+assert.strictEqual(man.screen.excluded, false); assert.strictEqual(man.gluten.level, 'options'); assert.ok(/a mano/.test(man.gluten.source));
 const k = t => C.analyzeKosher({ name: 'X', types: [], reviews: [{ text: t }] }, cfg).level;
 assert.strictEqual(k('No es kosher, ojo.'), 'unknown');
 assert.strictEqual(k('La hamburguesa es buenísima.'), 'unknown'); // "ham" no debe contar dentro de hamburguesa

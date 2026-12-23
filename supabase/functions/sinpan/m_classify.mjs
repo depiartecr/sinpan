@@ -72,7 +72,7 @@ const process = { env: new Proxy({}, { get: (_, k) => Deno.env.get(String(k)) ||
     return { level: level, neg: neg, snippet: snip(text, pos.i, pos.l) };
   }
 
-  function analyzeGluten(p) {
+  function analyzeGluten(p, cfg) {
     var reviews = p.reviews || [], rs = [], n = [0, 0, 0, 0], negReviews = 0;
     reviews.forEach(function (r) {
       var s = scanGluten(r.text);
@@ -92,6 +92,13 @@ const process = { env: new Proxy({}, { get: (_, k) => Deno.env.get(String(k)) ||
 
     var key = ['none', 'options', 'menu', 'dedicated'][lv];
     var out = { level: key, label: LABELS.gluten[key], certainty: null, source: '', note: '', snippets: [] };
+    var manual = !lv && cfg && (cfg.manualGlutenOptions || []).some(function (w) { return fold(p.name).indexOf(fold(w)) >= 0; });
+    if (manual) {
+      out.level = 'options'; out.label = LABELS.gluten.options; out.certainty = 'media';
+      out.source = 'agregado a mano por quien configuró la app';
+      out.note = 'Ni las reseñas ni su sitio lo mencionan; pregunte por las opciones al llegar.';
+      return out;
+    }
     if (!lv) {
       out.source = negReviews ? plural(negReviews, 'reseña dice', 'reseñas dicen') + ' que no hay opciones' : 'ninguna reseña ni el sitio lo mencionan';
       return out;
@@ -229,7 +236,7 @@ const process = { env: new Proxy({}, { get: (_, k) => Deno.env.get(String(k)) ||
     var sc = screen(p, cfg);
     var a = { screen: sc, gluten: null, kosher: null };
     if (sc.excluded) return a;
-    a.gluten = analyzeGluten(p);
+    a.gluten = analyzeGluten(p, cfg);
     a.kosher = analyzeKosher(p, cfg);
     if (a.gluten.level === 'none') a.screen = { excluded: true, code: 'sin_evidencia', reason: 'Sin evidencia de opciones sin gluten' };
     return a;
