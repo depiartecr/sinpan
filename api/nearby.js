@@ -18,6 +18,22 @@ module.exports = async (req, res) => {
 
   const byId = new Map();
   ok.forEach(r => (r.value.places || []).forEach(g => { if (g.id && g.location && !byId.has(g.id)) byId.set(g.id, L.normalize(g)); }));
+  // Lugares de la lista manual (config.manualGlutenOptions) que las búsquedas generales no trajeron:
+  // se buscan por nombre. La búsqueda de solo identificadores y la consulta de ubicación son de los niveles
+  // gratuitos de Google; la ficha completa solo se pide si el lugar está dentro del radio.
+  const have = n => [...byId.values()].some(p => L.C.fold(p.name).includes(L.C.fold(n)));
+  await Promise.all((L.cfg.manualGlutenOptions || []).filter(n => !have(n)).map(async n => {
+    try {
+      const ids = await L.google('places:searchText', { method: 'POST', fieldMask: 'places.id', body: { textQuery: n + ' restaurante', languageCode: lang, pageSize: 3, locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: radiusKm * 1000 } } } });
+      for (const it of (ids.places || []).slice(0, 2)) {
+        if (!it.id || byId.has(it.id)) continue;
+        const loc = await L.google('places/' + encodeURIComponent(it.id), { fieldMask: 'id,location' });
+        if (!loc.location || L.C.haversineKm(center, { lat: loc.location.latitude, lng: loc.location.longitude }) > radiusKm) continue;
+        const g = await L.google('places/' + encodeURIComponent(it.id) + '?languageCode=' + lang, { fieldMask: L.FIELDS.join(',') });
+        if (g.id && g.location && L.C.fold((g.displayName && g.displayName.text) || '').includes(L.C.fold(n))) byId.set(g.id, L.normalize(g));
+      }
+    } catch (e) { /* si falla un lugar manual, la búsqueda general sigue */ }
+  }));
   const inRange = [...byId.values()].filter(p => L.C.haversineKm(center, p) <= radiusKm);
 
   // Primero los filtros baratos (chatarra, mariscos, calificación); el sitio web solo se lee para los que pasan.

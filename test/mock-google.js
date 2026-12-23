@@ -19,6 +19,7 @@ const PLACES = [
   place('ChIJmock00000006', 'Lejos Gluten Free', 'Restaurante', 30, 30, 4.9, 500, [rev('X', 5, 'gluten free')]),
   place('ChIJmock00000007', 'Verde Vivo', 'Restaurante vegetariano', 0.8, -0.3, 4.5, 90, [rev('Sol', 5, 'Varias opciones sin gluten.')], { types: ['vegetarian_restaurant', 'restaurant'], websiteUri: 'http://verdevivo.test/' })
 ];
+const FURCA = place('ChIJmock00000008', 'Furca', 'Parrilla', -0.9, 0.5, 4.6, 900, [rev('Leo', 5, 'Excelentes cortes y buen vino.')]);
 const SITES = {
   'http://tierrasana.test/robots.txt': ['text/plain', 'User-agent: *\nDisallow: /admin'],
   'http://tierrasana.test/': ['text/html', '<html><body><h1>Tierra Sana</h1><p>100% gluten free bakery.</p><a href="/menu">Nuestro men&uacute;</a><script>var x="cerdo"</script></body></html>'],
@@ -39,11 +40,14 @@ global.fetch = async (url, opts) => {
     if (url.includes('/media')) return json({ photoUri: 'https://lh3.googleusercontent.com/mock-photo' });
     if (url.endsWith('places:searchText')) {
       const b = JSON.parse(opts.body);
+      if (/^la fonda$/i.test(b.textQuery)) return json({ places: PLACES.filter(p => p.displayName.text === 'La Fonda') });
+      if (/^shalom$/i.test(b.textQuery)) return json({ places: PLACES.filter(p => /Shalom/.test(p.displayName.text)) });
       if (!b.locationBias) return json({ places: [{ displayName: { text: 'Escazú' }, formattedAddress: 'Escazú, San José, Costa Rica', location: { latitude: 9.92, longitude: -84.14 } }] });
+      if (opts.headers['X-Goog-FieldMask'] === 'places.id') return json({ places: /furca/i.test(b.textQuery) ? [{ id: FURCA.id }] : [] });
       if (!opts.headers['X-Goog-FieldMask'].includes('places.reviews')) return json({ error: { message: 'falta reviews en FieldMask' } }, 400);
       return json({ places: /kosher/.test(b.textQuery) ? PLACES.slice(1, 3) : PLACES });
     }
-    const m = /\/v1\/places\/([\w-]+)\?/.exec(url); const p = m && PLACES.find(x => x.id === m[1]);
+    const m = /\/v1\/places\/([\w-]+)(\?|$)/.exec(url); const p = m && PLACES.concat(FURCA).find(x => x.id === m[1]);
     return p ? json(p) : json({ error: { message: 'Not found' } }, 404);
   }
   if (/\.test\//.test(url)) siteCalls.push(url);

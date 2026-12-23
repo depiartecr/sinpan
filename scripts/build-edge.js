@@ -12,7 +12,8 @@ const MODS = [
   ['api/nearby.js', 'm_api_nearby.mjs', { './_lib.js': 'm_lib.mjs' }],
   ['api/place.js', 'm_api_place.mjs', { './_lib.js': 'm_lib.mjs' }],
   ['api/photo.js', 'm_api_photo.mjs', { './_lib.js': 'm_lib.mjs' }],
-  ['api/geocode.js', 'm_api_geocode.mjs', { './_lib.js': 'm_lib.mjs' }]
+  ['api/geocode.js', 'm_api_geocode.mjs', { './_lib.js': 'm_lib.mjs' }],
+  ['api/search.js', 'm_api_search.mjs', { './_lib.js': 'm_lib.mjs' }]
 ];
 for (const [src, out, deps] of MODS) {
   const code = fs.readFileSync(path.join(ROOT, src), 'utf8');

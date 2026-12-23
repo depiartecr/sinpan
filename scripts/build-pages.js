@@ -16,5 +16,11 @@ if (!demo) {
   if (!s.includes(base) || !s.includes(key)) { console.error('No se pudo configurar config.js'); process.exit(1); }
   fs.writeFileSync(f, s);
 }
+// Sello de versión: obliga a los teléfonos a bajar los archivos nuevos en cada publicación.
+const stamp = Date.now().toString(36);
+const html = path.join(OUT, 'index.html');
+fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(/(src|href)="((?:js|css)\/[\w.-]+)"/g, '$1="$2?v=' + stamp + '"'));
+const sw = path.join(OUT, 'sw.js');
+fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace("'sinpan-v1'", "'sinpan-" + stamp + "'"));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 console.log(demo ? 'Listo: docs/ con datos de prueba' : 'Listo: docs/ apunta a ' + base);

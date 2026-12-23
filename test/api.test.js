@@ -25,6 +25,8 @@ function call(name, qs) {
   assert.strictEqual(t.analysis.kosher.level, 'apto', 'lee el menú del sitio; el texto dentro de <script> no cuenta');
   assert.ok(!('siteText' in t), 'el texto del sitio no se envía al navegador');
   assert.ok(/^places\/[\w-]+\/photos\//.test(t.photos[0].name) && !JSON.stringify(r.body).includes('prueba'), 'la llave nunca sale del servidor');
+  const f = by['Furca'];
+  assert.ok(f && f.analysis.gluten.level === 'options' && /a mano/.test(f.analysis.gluten.source), 'los lugares de la lista manual se buscan por nombre y se muestran');
   const s = by['Shalom Grill'];
   assert.strictEqual(s.analysis.kosher.level, 'certified'); assert.ok(/Rabinato de Prueba/.test(s.analysis.kosher.body)); assert.strictEqual(s.analysis.gluten.level, 'menu');
   const v = by['Verde Vivo'];
@@ -40,6 +42,8 @@ function call(name, qs) {
   r = await call('place', 'id=../../etc'); assert.strictEqual(r.status, 400);
   r = await call('photo', 'name=places/ChIJmock00000001/photos/AAA111&w=600'); assert.strictEqual(r.status, 200); assert.ok(/^https:\/\/lh3/.test(r.body.uri));
   r = await call('photo', 'name=https://evil.test/x'); assert.strictEqual(r.status, 400);
+  r = await call('search', 'q=La%20Fonda&lat=9.9281&lng=-84.0907'); assert.strictEqual(r.body.places[0].analysis.screen.code, 'sin_evidencia', 'la búsqueda por nombre explica por qué un lugar no sale');
+  r = await call('search', 'q=Shalom&lat=9.9281&lng=-84.0907'); assert.strictEqual(r.body.places[0].analysis.kosher.level, 'certified');
   r = await call('geocode', 'q=Escazu'); assert.strictEqual(r.body.zones[0].lat, 9.92);
   r = await call('nearby', 'lat=abc&lng=1'); assert.strictEqual(r.status, 400);
   process.env.GOOGLE_MAPS_API_KEY = '';

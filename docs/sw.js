@@ -1,6 +1,6 @@
 /* Sinpan — service worker. Guarda la app para que abra rápido y sin conexión.
    Los datos de restaurantes (/api/*) nunca se guardan: siempre se piden frescos. */
-const VERSION = 'sinpan-v1';
+const VERSION = 'sinpan-mxzpwmoj';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/config.js', 'js/classify.js', 'js/demo-data.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

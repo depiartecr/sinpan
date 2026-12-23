@@ -13,7 +13,7 @@ try {
 
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
-const API = { config: 1, nearby: 1, place: 1, photo: 1, geocode: 1 };
+const API = { config: 1, nearby: 1, place: 1, photo: 1, geocode: 1, search: 1 };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');

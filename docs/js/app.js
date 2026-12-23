@@ -17,7 +17,7 @@
     live: false, center: null, geoNote: '', locating: true, loading: false, error: '',
     radiusKm: store.get('radio', CFG.defaultRadiusKm), view: store.get('vista', 'lista'), sort: store.get('orden', 'recomendado'),
     filters: { dedicado: false, kosher: false, abierto: false },
-    tab: 'cerca', places: [], shown: [], hidden: [], byId: {},
+    tab: 'cerca', places: [], shown: [], hidden: [], byId: {}, q: '', search: null,
     favs: store.get('favoritos', {}), visited: store.get('visitados', {}),
     sheetKind: null, detail: null, lastFix: 0, installEvt: null
   };
@@ -172,21 +172,52 @@
     h += '<div class="chips">'
       + [['dedicado', '100% sin gluten'], ['kosher', 'Kosher certificado'], ['abierto', 'Abierto ahora']].map(function (f) { return '<button class="chip' + (S.filters[f[0]] ? ' on' : '') + '" data-act="filter" data-f="' + f[0] + '" aria-pressed="' + S.filters[f[0]] + '">' + f[1] + '</button>'; }).join('')
       + '<select class="sortsel" id="orden" aria-label="Ordenar por"><option value="recomendado">Orden: recomendado</option><option value="distancia">Orden: más cerca</option><option value="calificacion">Orden: mejor calificación</option></select></div>';
-    if (S.loading) return h + '<div class="loading"><span class="spin"></span>Buscando dónde comer…</div>';
-    if (S.error) return h + '<div class="empty"><h2>No se pudo cargar</h2><p>' + esc(S.error) + '</p><p><button class="btn" data-act="reload">Reintentar</button></p></div>';
-    var n = S.shown.length;
-    h += '<p class="count"><b>' + n + (n === 1 ? ' lugar' : ' lugares') + '</b> a menos de ' + S.radiusKm + ' km' + (n < S.total ? ' (' + (S.total - n) + ' fuera por los filtros)' : '') + '</p>';
-    if (!n) {
+    h += '<form class="search" id="findForm" role="search"><input id="findq" name="findq" type="search" placeholder="Buscar un restaurante por nombre" autocomplete="off" aria-label="Buscar un restaurante por nombre" value="' + esc(S.q) + '"><button class="btn" type="submit">Buscar</button></form>';
+    return h + '<div id="results">' + resultsHTML() + '</div>';
+  }
+
+  // Lugares visibles: los de la lista, filtrados por lo escrito en el buscador.
+  function visible() {
+    var q = C.fold(S.q).trim();
+    return q ? S.shown.filter(function (p) { return C.fold(p.name).indexOf(q) >= 0; }) : S.shown;
+  }
+
+  function infoCard(p) {
+    return '<article class="card"><div class="card-main"><h3>' + esc(p.name) + '</h3><p class="meta">' + esc([p.kind, p.address].filter(Boolean).join(' · ')) + '</p>'
+      + '<p class="meta"><b>No sale en la lista:</b> ' + esc(p.analysis.screen.reason.toLowerCase()) + '.</p></div></article>';
+  }
+
+  function resultsHTML() {
+    if (S.loading) return '<div class="loading"><span class="spin"></span>Buscando dónde comer…</div>';
+    if (S.error) return '<div class="empty"><h2>No se pudo cargar</h2><p>' + esc(S.error) + '</p><p><button class="btn" data-act="reload">Reintentar</button></p></div>';
+    var q = C.fold(S.q).trim(), list = visible(), n = list.length, h = '';
+    var hiddenHits = q ? S.hidden.filter(function (p) { return C.fold(p.name).indexOf(q) >= 0; }) : [];
+    if (q) h += '<p class="count"><b>' + n + (n === 1 ? ' coincidencia' : ' coincidencias') + '</b> con “' + esc(S.q.trim()) + '” en la lista de ' + S.radiusKm + ' km <button class="btn small ghost" data-act="clearq" style="margin-left:6px">Borrar</button></p>';
+    else h += '<p class="count"><b>' + n + (n === 1 ? ' lugar' : ' lugares') + '</b> a menos de ' + S.radiusKm + ' km' + (n < S.total ? ' (' + (S.total - n) + ' fuera por los filtros)' : '') + '</p>';
+    if (!n && !q) {
       var next = CFG.radiiKm.filter(function (r) { return r > S.radiusKm; })[0];
       h += '<div class="empty"><h2>Nada por aquí todavía</h2><p>No hay lugares con opciones sin gluten y buena calificación en este radio' + (S.total ? ' con esos filtros' : '') + '.</p>'
         + (next ? '<p><button class="btn" data-act="radius" data-r="' + next + '">Ampliar a ' + next + ' km</button></p>' : '') + '</div>';
-    } else if (S.view === 'mapa') {
+    } else if (n && S.view === 'mapa') {
       h += '<div id="map" aria-label="Mapa de restaurantes"></div><p class="mapnote" id="mapnote">Los números siguen el orden de la lista. Verde: 100% sin gluten. Rosado: menú u opciones sin gluten.</p>';
-    } else {
-      h += '<div class="list">' + S.shown.map(function (p, i) { return card(p, i); }).join('') + '</div>';
+    } else if (n) {
+      h += '<div class="list">' + list.map(function (p, i) { return card(p, i); }).join('') + '</div>';
+    }
+    if (hiddenHits.length) h += '<div class="list" style="margin-top:12px">' + hiddenHits.map(infoCard).join('') + '</div>';
+
+    // Búsqueda por nombre fuera de la lista (botón Buscar)
+    var sr = S.search;
+    if (q && sr && sr.q === S.q.trim()) {
+      h += '<h2 style="font-size:20px;margin:22px 2px 10px">Búsqueda por nombre</h2>';
+      if (sr.loading) h += '<div class="loading" style="padding:24px 0"><span class="spin"></span>Buscando “' + esc(sr.q) + '”…</div>';
+      else if (sr.error) h += '<p class="note">' + esc(sr.error) + '</p>';
+      else if (!sr.places.length) h += '<p class="count">No se encontró ningún lugar con ese nombre cerca de esta zona.</p>';
+      else h += '<div class="list">' + sr.places.map(function (p) { return p.analysis.screen.excluded ? infoCard(p) : card(p, null); }).join('') + '</div>';
+    } else if (q && !n && !hiddenHits.length) {
+      h += '<p class="count">' + (S.live ? 'No está entre los resultados cercanos. Pulse <b>Buscar</b> para consultarlo por nombre y ver si cumple las reglas.' : 'No está en la lista. La búsqueda por nombre fuera de la lista se activa con los datos reales.') + '</p>';
     }
     if (S.live) h += GATTR;
-    if (S.hidden.length) {
+    if (!q && S.hidden.length) {
       h += '<details class="hid"><summary>' + S.hidden.length + (S.hidden.length === 1 ? ' lugar oculto' : ' lugares ocultos') + ' por sus reglas</summary><ul>'
         + S.hidden.map(function (p) { return '<li>' + esc(p.name) + ': ' + esc(p.analysis.screen.reason.toLowerCase()) + '</li>'; }).join('') + '</ul></details>';
     }
@@ -224,9 +255,27 @@
     main.innerHTML = S.tab === 'cerca' ? viewCerca() : viewSaved(S.tab);
     document.querySelectorAll('.tabs button').forEach(function (b) { var on = b.dataset.tab === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
     var sel = $('#orden'); if (sel) sel.value = S.sort;
+    afterPaint();
+  }
+  function afterPaint() {
     hydratePhotos(main);
     if (map) { try { if (map.remove) map.remove(); } catch (e) { /* ya no existe */ } map = null; }
     if (S.tab === 'cerca' && S.view === 'mapa' && $('#map')) drawMap();
+  }
+  // Repinta solo los resultados (no el buscador), para no perder el foco mientras se escribe.
+  function paintResults() { var r = $('#results'); if (!r) return render(); r.innerHTML = resultsHTML(); afterPaint(); }
+
+  function findByName(q) {
+    S.search = { q: q, loading: true, places: [] }; paintResults();
+    var c = S.center;
+    api('search?q=' + encodeURIComponent(q) + '&lat=' + c.lat.toFixed(5) + '&lng=' + c.lng.toFixed(5) + '&lang=' + lang)
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || 'No se pudo buscar.'); return j.places || []; }); })
+      .then(function (places) {
+        if (!S.search || S.search.q !== q) return;
+        places.forEach(function (p) { p.distanceKm = C.haversineKm(c, p); if (!p.analysis.screen.excluded) S.byId[p.id] = p; });
+        S.search = { q: q, loading: false, places: places }; paintResults();
+      })
+      .catch(function (e) { if (S.search && S.search.q === q) { S.search = { q: q, loading: false, places: [], error: e.message || 'No se pudo buscar.' }; paintResults(); } });
   }
 
   /* ---------- Mapa ----------
@@ -246,7 +295,7 @@
     return gmLoading;
   }
   function drawGoogleMap() {
-    var el = $('#map'), note = $('#mapnote'), c = S.center, shown = S.shown.slice();
+    var el = $('#map'), note = $('#mapnote'), c = S.center, shown = visible().slice();
     if (!S.mapsKey) {
       el.outerHTML = '<div class="empty"><h2>Falta la llave del mapa</h2><p>La lista funciona completa. Para ver el mapa de Google dentro de la app hay que configurar GOOGLE_MAPS_BROWSER_KEY (ver README). Mientras tanto, cada ficha tiene el botón “Cómo llegar”.</p></div>';
       if (note) note.remove(); return;
@@ -285,7 +334,7 @@
       .addTo(map);
     var ring = L.circle([c.lat, c.lng], { radius: S.radiusKm * 1000, color: '#D99AA8', weight: 1.5, fillColor: '#EFC2CB', fillOpacity: 0.12 }).addTo(map);
     L.marker([c.lat, c.lng], { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), keyboard: false, zIndexOffset: -10 }).addTo(map).bindPopup(esc(c.label));
-    S.shown.forEach(function (p, i) {
+    visible().forEach(function (p, i) {
       var a = p.analysis;
       L.marker([p.lat, p.lng], { title: p.name, icon: L.divIcon({ className: '', html: '<div class="pin g-' + a.gluten.level + '"><i>' + (i + 1) + '</i></div>', iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] }) })
         .addTo(map).bindPopup('<div class="pop"><h3>' + esc(p.name) + '</h3>' + tags(a) + '<p class="meta">★ ' + rate(p.rating) + ' · ' + dist(p.distanceKm) + '</p><button class="btn small" data-act="open" data-id="' + esc(p.id) + '">Ver ficha</button></div>');
@@ -450,6 +499,7 @@
     else if (act === 'view') { S.view = el.dataset.v; store.set('vista', S.view); render(); }
     else if (act === 'filter') { S.filters[el.dataset.f] = !S.filters[el.dataset.f]; apply(); }
     else if (act === 'reload') load();
+    else if (act === 'clearq') { S.q = ''; S.search = null; render(); }
     else if (act === 'relocate') { closeSheet(); locate(); }
     else if (act === 'zone') openSheet('zone', zoneSheet());
     else if (act === 'about') openSheet('about', aboutSheet());
@@ -458,7 +508,15 @@
     else if (act === 'install' && S.installEvt) { S.installEvt.prompt(); S.installEvt = null; }
   });
   document.addEventListener('change', function (e) { if (e.target.id === 'orden') { S.sort = e.target.value; store.set('orden', S.sort); apply(); } });
+  document.addEventListener('input', function (e) { if (e.target.id === 'findq') { S.q = e.target.value; paintResults(); } });
   document.addEventListener('submit', function (e) {
+    if (e.target.id === 'findForm') {
+      e.preventDefault();
+      var name = S.q.trim();
+      if (name.length < 2 || !S.live || !S.center) return paintResults();
+      if (e.target.querySelector('input')) e.target.querySelector('input').blur();
+      return findByName(name);
+    }
     if (e.target.id !== 'zoneForm') return;
     e.preventDefault();
     var q = $('#zoneq').value.trim(), msg = $('#zonemsg');

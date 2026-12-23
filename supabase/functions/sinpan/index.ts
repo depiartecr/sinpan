@@ -1,4 +1,4 @@
-// Sinpan — función de Supabase. Atiende /config, /nearby, /place, /photo y /geocode.
+// Sinpan — función de Supabase. Atiende /config, /nearby, /place, /photo, /geocode y /search.
 // La llave de Google vive aquí como secreto (GOOGLE_MAPS_API_KEY) y nunca llega al navegador.
 // Los archivos m_*.mjs se generan con: node scripts/build-edge.js
 import config from './m_api_config.mjs';
@@ -6,8 +6,9 @@ import nearby from './m_api_nearby.mjs';
 import place from './m_api_place.mjs';
 import photo from './m_api_photo.mjs';
 import geocode from './m_api_geocode.mjs';
+import search from './m_api_search.mjs';
 
-const ROUTES = { config, nearby, place, photo, geocode };
+const ROUTES = { config, nearby, place, photo, geocode, search };
 // Sitios autorizados a usar esta función, separados por coma. Por defecto, el sitio de GitHub Pages de Sinpan.
 // El secreto SINPAN_ORIGINS lo reemplaza (use * para permitir cualquiera).
 const ORIGINS = (Deno.env.get('SINPAN_ORIGINS') || 'https://depiartecr.github.io').split(',').map((s) => s.trim()).filter(Boolean);
@@ -35,7 +36,7 @@ Deno.serve(async (req) => {
   const fn = ROUTES[name];
   if (!fn) return json(404, { error: 'ruta' }, h);
 
-  if (name === 'nearby' || name === 'place' || name === 'geocode') {
+  if (name === 'nearby' || name === 'place' || name === 'geocode' || name === 'search') {
     const ip = (req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim(), now = Date.now();
     const list = (hits.get(ip) || []).filter((t) => now - t < LIMIT.windowMs);
     if (list.length >= LIMIT.searches) return json(429, { error: 'limite', message: 'Demasiadas búsquedas seguidas. Espere unos minutos.' }, h);
