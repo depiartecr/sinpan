@@ -22,7 +22,7 @@
     sheetKind: null, detail: null, lastFix: 0, installEvt: null
   };
   if (CFG.radiiKm.indexOf(S.radiusKm) < 0) S.radiusKm = CFG.defaultRadiusKm;
-  var lang = (navigator.language || 'es').slice(0, 2) === 'en' ? 'en' : 'es';
+  var lang = 'es'; // la app es en español: tipos de lugar, horarios y reseñas se piden a Google en español
   var map = null;
 
   /* ---------- Servidor y fotos ---------- */
