@@ -35,11 +35,13 @@
     ],
 
     // Búsquedas que el servidor le hace a Google Places (una llamada facturada por cada una)
-    // Dos búsquedas por consulta mantienen el uso dentro de la cuota gratis de Google (1.000 solicitudes al mes
-    // de este tipo = unas 500 consultas). Puede agregar 'celiac friendly restaurant' o 'kosher restaurant'.
+    // Cada búsqueda de esta lista es una solicitud a Google por consulta. Con cuatro, la cuota gratis mensual
+    // (1.000 solicitudes de este tipo) alcanza para unas 250 consultas. Puede agregar 'kosher restaurant'.
     searchQueries: [
       'restaurante sin gluten',
-      'gluten free restaurant'
+      'gluten free restaurant',
+      'cafetería sin gluten gluten free cafe',
+      'gluten friendly'
     ],
     // Fotos en la lista: cada foto es una solicitud facturada a Google. En false, las fotos se ven solo en la ficha.
     listPhotos: false,

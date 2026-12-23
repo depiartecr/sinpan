@@ -10,10 +10,12 @@
 
   var GF = '(?:sin\\s+gluten|libre\\s+de\\s+gluten|gluten[\\s-]?free|sin\\s+tacc)';
   var RX = {
-    gfAny: GF + '|cel[ií]ac(?:[oa]s?)?|coeliacs?|\\bGF\\s+(?:options?|menu|pizza|pasta|bread|buns?|friendly)',
+    gfAny: GF + '|gluten[\\s-]?friendly|gluten[\\s-]?sensitive|cel[ií]ac(?:[oa]s?)?|coeliacs?|\\bGF\\s+(?:options?|menu|pizza|pasta|bread|buns?|friendly)',
     gfMenu: new RegExp('(?:men[uú]|carta|secci[oó]n|apartado)\\s+(?:aparte\\s+|especial\\s+|separad[oa]\\s+|completo\\s+)?(?:' + GF + '|para\\s+cel[ií]acos)|(?:' + GF + '|\\bGF|celiac)\\s+(?:menu|section)', 'i'),
     gfDedicated: new RegExp('100\\s?%\\s*(?:' + GF + '|GF\\b)|dedicated\\s+gluten[\\s-]?free|(?:entirely|completely|fully|totally)\\s+gluten[\\s-]?free|everything\\s+(?:is|here\\s+is)\\s+gluten[\\s-]?free|todo\\s+(?:el\\s+men[uú]\\s+|aqu[ií]\\s+)?(?:es|est[aá])\\s+(?:libre\\s+de|sin)\\s+gluten|(?:cocina|panader[ií]a|obrador)\\s+(?:100\\s?%\\s*)?(?:libre\\s+de|sin)\\s+gluten|gluten[\\s-]?free\\s+(?:kitchen|bakery|facility)|(?:totalmente|completamente)\\s+(?:libre\\s+de|sin)\\s+gluten', 'i'),
     gfNeg: /(?:\bno\s+(?:hay|tienen|tiene|ofrecen|cuentan|manejan|vi|encontr[eé])|\b(?:don'?t|doesn'?t|didn'?t|do\s+not|does\s+not)\s+(?:have|offer)|\bnot\s+(?:any|a\s+single|many|much)|\bning[uú]n[ao]?|\bnada\b|\bnothing\b|\bwithout\s+any|\bfaltan?\b|\bojal[aá]|\bwish\b|\bsin\s+opciones)[^.!?\n]{0,35}$/i,
+
+    gfNegNear: /(?:\bnot|\bisn'?t|\baren'?t|\bwasn'?t|\bno\s+es|\bno\s+son|\bno\s+era|\bnada)\s+(?:very\s+|really\s+|exactly\s+|muy\s+|precisamente\s+)?$/i,
 
     kAny: '\\b(?:kosher|kasher|casher|kashrut)\\b',
     kCert: /(?:kosher|kasher|casher)\s+(?:certified|certificad[oa]|supervis\w+)|certifica(?:do|da|ci[oó]n)\s+(?:de\s+)?(?:kosher|kasher|casher)|certified\s+kosher|bajo\s+supervisi[oó]n\s+(?:rab[ií]nica|de)|rabbinical\s+supervision|under\s+(?:the\s+)?supervision\s+of|\bhechsher\b|\bhashgach[ao]h?\b|\bmashgiach\b|\bglatt\b|strictly\s+kosher|estrictamente\s+kosher|\bkosher\s+parve\b|cholov\s+yisroel|pas\s+yisroel/i,
@@ -49,17 +51,18 @@
   }
 
   /* ---------- Gluten ---------- */
+  function gfNegated(text, idx) { var pre = text.slice(Math.max(0, idx - 50), idx); return RX.gfNeg.test(pre) || RX.gfNegNear.test(pre); }
   function scanGluten(text) {
     if (!text) return { level: 0, neg: 0 };
     var re = new RegExp(RX.gfAny, 'gi'), m, pos = null, neg = 0;
     while ((m = re.exec(text))) {
-      if (RX.gfNeg.test(text.slice(Math.max(0, m.index - 50), m.index))) neg++;
+      if (gfNegated(text, m.index)) neg++;
       else if (!pos) pos = { i: m.index, l: m[0].length };
     }
     if (!pos) return { level: 0, neg: neg };
     var level = 1, mm = RX.gfMenu.exec(text), md = RX.gfDedicated.exec(text);
-    if (mm && !RX.gfNeg.test(text.slice(Math.max(0, mm.index - 50), mm.index))) { level = 2; pos = { i: mm.index, l: mm[0].length }; }
-    if (md && !RX.gfNeg.test(text.slice(Math.max(0, md.index - 50), md.index))) { level = 3; pos = { i: md.index, l: md[0].length }; }
+    if (mm && !gfNegated(text, mm.index)) { level = 2; pos = { i: mm.index, l: mm[0].length }; }
+    if (md && !gfNegated(text, md.index)) { level = 3; pos = { i: md.index, l: md[0].length }; }
     return { level: level, neg: neg, snippet: snip(text, pos.i, pos.l) };
   }
 
