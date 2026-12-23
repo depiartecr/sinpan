@@ -1,0 +1,11 @@
+{
+  "name": "sinpan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sinpan: restaurantes cercanos sin gluten, sin cerdo y sin mariscos. PWA para Alexa.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/classify.test.js && node test/api.test.js"
+  },
+  "engines": { "node": ">=18" }
+}
