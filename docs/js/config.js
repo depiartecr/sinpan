@@ -8,8 +8,8 @@
 
     // Dónde está el servidor. 'api/' = mismo sitio (node server.js o Vercel).
     // En GitHub Pages se reemplaza por la dirección de la función de Supabase y su llave pública (ver scripts/build-pages.js).
-    apiBase: 'api/',
-    apiKey: '',
+    apiBase: "https://tpjbwsnjjfhussdymuzd.supabase.co/functions/v1/sinpan/",
+    apiKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwamJ3c25qamZodXNzZHltdXpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjY5NzQsImV4cCI6MjExMjAwMjk3NH0.UWJ-HS92b0YIRgScbMsS5xbNe8VpO9-VxOBW_GetM-8",
     subtitle: 'A la mesa, Alexa',
 
     // Filtro de calidad (Google)

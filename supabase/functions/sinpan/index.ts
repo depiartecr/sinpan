@@ -8,12 +8,13 @@ import photo from './m_api_photo.mjs';
 import geocode from './m_api_geocode.mjs';
 
 const ROUTES = { config, nearby, place, photo, geocode };
-// Sitios autorizados a usar esta función, separados por coma (p. ej. https://usuario.github.io). Vacío = cualquiera.
-const ORIGINS = (Deno.env.get('SINPAN_ORIGINS') || '').split(',').map((s) => s.trim()).filter(Boolean);
+// Sitios autorizados a usar esta función, separados por coma. Por defecto, el sitio de GitHub Pages de Sinpan.
+// El secreto SINPAN_ORIGINS lo reemplaza (use * para permitir cualquiera).
+const ORIGINS = (Deno.env.get('SINPAN_ORIGINS') || 'https://depiartecr.github.io').split(',').map((s) => s.trim()).filter(Boolean);
 const LIMIT = { searches: 40, windowMs: 10 * 60 * 1000 }; // tope de búsquedas por dispositivo, para cuidar la cuota de Google
 const hits = new Map();
 
-function allowed(origin) { return !ORIGINS.length || ORIGINS.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin); }
+function allowed(origin) { return ORIGINS.includes('*') || ORIGINS.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin); }
 function cors(origin) {
   return {
     'Access-Control-Allow-Origin': origin && allowed(origin) ? origin : (ORIGINS[0] || '*'),
