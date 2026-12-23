@@ -3,7 +3,8 @@
 const cfg = require('../public/js/config.js');
 const C = require('../public/js/classify.js');
 
-const KEY = () => process.env.GOOGLE_MAPS_API_KEY || '';
+// SINPAN_GOOGLE_KEY es el nombre que se usa en Supabase (proyecto compartido con SIAMO, para no chocar con otros secretos).
+const KEY = () => process.env.SINPAN_GOOGLE_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
 const BASE = 'https://places.googleapis.com/v1/';
 
 // Campos verificados contra la documentación de Places API (New): reviews, photos, websiteUri,
