@@ -212,7 +212,12 @@
       if (sr.loading) h += '<div class="loading" style="padding:24px 0"><span class="spin"></span>Buscando “' + esc(sr.q) + '”…</div>';
       else if (sr.error) h += '<p class="note">' + esc(sr.error) + '</p>';
       else if (!sr.places.length) h += '<p class="count">No se encontró ningún lugar con ese nombre cerca de esta zona.</p>';
-      else h += '<div class="list">' + sr.places.map(function (p) { return p.analysis.screen.excluded ? infoCard(p) : card(p, null); }).join('') + '</div>';
+      else {
+        // No se repiten los que ya salen arriba en la lista.
+        var extra = sr.places.filter(function (p) { return !list.some(function (x) { return x.id === p.id; }) && !hiddenHits.some(function (x) { return x.id === p.id; }); });
+        h += extra.length ? '<div class="list">' + extra.map(function (p) { return p.analysis.screen.excluded ? infoCard(p) : card(p, null); }).join('') + '</div>'
+          : '<p class="count">No hay más lugares con ese nombre aparte de los que ya aparecen arriba.</p>';
+      }
     } else if (q && !n && !hiddenHits.length) {
       h += '<p class="count">' + (S.live ? 'No está entre los resultados cercanos. Pulse <b>Buscar</b> para consultarlo por nombre y ver si cumple las reglas.' : 'No está en la lista. La búsqueda por nombre fuera de la lista se activa con los datos reales.') + '</p>';
     }
